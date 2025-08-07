@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astute Server</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+    }
+
+    header {
+      background: #1a1a1a;
+      padding: 30px;
+      text-align: center;
+      border-bottom: 2px solid #d4af37;
+    }
+
+    header h1 {
+      font-size: 2.5em;
+      color: #d4af37;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header h1::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+      0% { left: -100%; }
+      50% { left: 100%; }
+      100% { left: 100%; }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      padding: 40px;
+    }
+
+    .card {
+      background: #1e1e1e;
+      border: 2px solid #d4af37;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+    }
+
+    .card h2 {
+      color: #d4af37;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      color: #ccc;
+      font-size: 0.95em;
+      margin-bottom: 10px;
+    }
+
+    .card .size {
+      color: #999;
+      font-size: 0.85em;
+      margin-bottom: 15px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      background: #d4af37;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn.loading::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0%;
+      height: 100%;
+      background: #fff;
+      animation: loadBar 5s linear forwards;
+      z-index: 0;
+    }
+
+    .btn.loading span {
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes loadBar {
+      to {
+        width: 100%;
+      }
+    }
+
+    .message {
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #d4af37;
+      display: none;
+    }
+
+    .update-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      animation: fadeIn 0.6s ease;
+    }
+
+    .update-box {
+      background: #1e1e1e;
+      border: 2px solid #d4af37;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.6);
+      animation: bounceIn 0.8s ease;
+    }
+
+    .update-box h2 {
+      color: #d4af37;
+      margin-bottom: 15px;
+      font-size: 2em;
+    }
+
+    .update-box p {
+      color: #ccc;
+      font-size: 1em;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes bounceIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      60% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      margin: 40px;
+      border: 2px solid #d4af37;
+      border-radius: 12px;
+    }
+
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .menu {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .dots {
+      font-size: 2em;
+      cursor: pointer;
+      color: #d4af37;
+    }
+
+    .popup {
+      display: none;
+      position: absolute;
+      top: 40px;
+      right: 0;
+      background: #1e1e1e;
+      border: 2px solid #d4af37;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .popup.show {
+      display: block;
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .popup.hide {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+
+    .popup a {
+      display: block;
+      color: #fff;
+      text-decoration: none;
+      margin-bottom: 10px;
+      font-size: 0.9em;
+    }
+
+    .popup a:hover {
+      color: #d4af37;
+    }
+
+    .system-badge {
+      position: fixed;
+      bottom: 5px;
+      right: 5px;
+      background: rgba(30,30,30,0.6);
+      border: 1px solid #555;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.7em;
+      color: #aaa;
+      z-index: 1000;
+      box-shadow: none;
+      display: none;
+    }
+
+    .system-badge .status {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .system-badge .online {
+      background: #00ff00;
+    }
+
+    .system-badge .offline {
+      background: #ff0000;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: #1a1a1a;
+      border-top: 2px solid #d4af37;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Astute Beta</h1>
+  </header>
+
+  <div class="update-overlay">
+    <div class="update-box">
+      <h2>Astute Server</h2>
+      <p>Une mise à jour est en cours de préparation.<br>Merci pour votre patience.</p>
+    </div>
+  </div>
+
+  <div class="menu" style="display:none;">
+    <div class="dots" onclick="togglePopup()">⋯</div>
+    <div class="popup" id="popup">
+      <a href="https://unlockffbeta.com/">https://unlockffbeta</a>
+      <a href="#">Contact</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="grid">
+      <div class="card">
+        <h2>Astute Beta.xapk</h2>
+        <p>1</p>
+        <div class="size">File size : 444.9MB</div>
+        <a href="https://limewire.com/d/XAPcD#47uULDE4Xl" download>
+        <button class="btn"><span>Download</span></button></a>
+        <div class="message">Download in progress… Check your downloads.</div>
+      </div>
+
+      <div class="card">
+        <h2>main.
+          2019115651.com.
+          dts.freefiremax.obb</h2>
+        <p>2</p>
+        <div class="size">File size : 298.4MB</div
+        <a href="https://limewire.com/d/91oV4#oEQ87enGxi" download>                                  
+        <button class="btn"><span>Download</span></button>
+        <div class="message">Download in progress… Check your downloads.</div>
+      </div>
+    </section>
+
+    <!-- 🎬 Vidéo YouTube responsive -->
+    <div class="video-container">
+      <iframe src="https://www.youtube.com/embed/YOUR_VIDEO_ID" frameborder="0" allowfullscreen></iframe>
+    </div>
+  </main>
+
+  <!-- 📶 Badge système & connexion -->
+  <div class="system-badge" id="systemBadge" style="display:none;">
+    <div><span id="statusDot" class="status"></span><span id="statusText">Checking...</span></div>
+    <div id="deviceInfo">Device: ...</div>
+  </div>
+
+  <footer>
+    <p>&copy; 2025 Astute Beta. Powered By shadow_ff18</p>
+  </footer>
+
+  <script>
+    // Animation de téléchargement
+    document.querySelectorAll(".btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.classList.contains("loading")) return;
+        btn.classList.add("loading");
+        const message = btn.nextElementSibling;
+        setTimeout(() => {
+          btn.classList.remove("loading");
+          message.style.display = "block";
+        }, 5000);
+      });
+    });
+
+    // Animation ouverture/fermeture popup
+    function togglePopup() {
+      const popup = document.getElementById("popup");
+      if (popup.classList.contains("show")) {
+        popup.classList.remove("show");
+        popup.classList.add("hide");
+        setTimeout(() => popup.style.display = "none", 400);
+      } else {
+        popup.classList.remove("hide");
+        popup.style.display = "block";
+        setTimeout(() => popup.classList.add("show"), 10);
+      }
+    }
+
+    // Auto-hide fenêtre flottante après 4 secondes + réactivation du menu et badge
+    setTimeout(() => {
+      const overlay = document.querySelector(".update-overlay");
+      if (overlay) overlay.style.display = "none";
+
+      // Réaffiche le menu et le badge
+      document.querySelector(".menu").style.display = "block";
+      document.getElementById("systemBadge").style.display = "block";
+    }, 1);
+
+    // 📶 Détection système & connexion
+    function detectDevice() {
+      const ua = navigator.userAgent;
+      let os = "Inconnu";
+      if (/android/i.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Windows/i.test(ua)) os = "Windows";
+      else if (/Mac/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      let model = "Modèle inconnu";
+      if (navigator.userAgentData && navigator.userAgentData.brands) {
+        model = navigator.userAgentData.brands.map(b => b.brand).join(", ");
+      }
+
+      document.getElementById("deviceInfo").textContent = `Device: ${os} (${model})`;
+    }
+
+    function updateConnectionStatus() {
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+      const online = navigator.onLine;
+      dot.className = online ? "status online" : "status offline";
+      text.textContent = online ? "Online" : "Offline";
+    }
+
+    window.addEventListener("online", updateConnectionStatus);
+    window.addEventListener("offline", updateConnectionStatus);
+
+    detectDevice();
+    updateConnectionStatus();
+  </script>
+</body>
+</html>
